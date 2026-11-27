@@ -1900,7 +1900,7 @@
     <!-- ============================================================ -->
     <script>
         // URL Web App Google Apps Script YUDA e-POS
-        const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbwQA2tOwa6hvFtUMegzZwGeenZ6t7HImpFvKzMCxVGZThhkzcX8b7dmbUrBU2u6FQpPRQ/exec';
+        const DEFAULT_GSHEET_URL = 'https://script.google.com/macros/s/AKfycbxHUXZbirAJNqEfvzPkliWjOHwJp0MSzhXEZrH6_0Ukq5yI5ltp3qzf-ip3sylRFUyy/exec';
 
         const STORAGE_KEYS = {
             MASTER_STOK: 'yuda_master_stok_clean_v4',
@@ -2032,7 +2032,10 @@
                     data: payload
                 })
             }).then(() => {
-                setTimeout(() => setCloudStatus('', 'Terkirim*'), 600);
+                setTimeout(() => {
+                    setCloudStatus('', 'Terkirim*');
+                    pullFromGoogleSheets(false);
+                }, 1500);
             }).catch(() => {
                 setCloudStatus('', 'Sync Pending');
             });
@@ -2048,7 +2051,8 @@
             try {
                 setCloudStatus('syncing', 'Syncing...');
                 if (manualTrigger) showToast('🔄 Menyinkronkan data dengan Google Sheets...', 'info');
-                const res = await fetch(url);
+                const sep = url.includes('?') ? '&' : '?';
+                const res = await fetch(url + sep + 't=' + Date.now(), { cache: 'no-store' });
                 const cloud = await res.json();
                 if (cloud && cloud.status === 'ok') {
                     if (Array.isArray(cloud.masterStok)) {
@@ -2319,6 +2323,7 @@
                 renderTabelMutasiTinta();
             }
             if (tabId === 'penjualan') renderPenjualan();
+            pullFromGoogleSheets(false);
         }
 
         // ===== INIT DATA =====
@@ -4260,6 +4265,13 @@
                 hideSplashScreen();
             }
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && currentUser) pullFromGoogleSheets(false);
+        });
+        window.addEventListener('focus', () => {
+            if (currentUser) pullFromGoogleSheets(false);
+        });
 
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp);
         else bootApp();
